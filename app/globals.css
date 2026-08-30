@@ -15,7 +15,7 @@
   --secondary: oklch(0.25 0.02 270);
   --secondary-foreground: oklch(0.92 0.02 180);
   --muted: oklch(0.25 0.02 270);
-  --muted-foreground: oklch(0.55 0.02 180);
+  --muted-foreground: oklch(0.72 0.02 180);
   --accent: oklch(0.7 0.24 330);
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -55,7 +55,7 @@
   --secondary: oklch(0.25 0.02 270);
   --secondary-foreground: oklch(0.92 0.02 180);
   --muted: oklch(0.25 0.02 270);
-  --muted-foreground: oklch(0.55 0.02 180);
+  --muted-foreground: oklch(0.72 0.02 180);
   --accent: oklch(0.7 0.24 330);
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -129,5 +129,9 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background-color: oklch(0.32 0.08 195);
+    color: oklch(0.95 0.02 180);
   }
 }
