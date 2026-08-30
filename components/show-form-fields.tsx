@@ -4,8 +4,9 @@ import type { Show } from "@/lib/shows"
 export const ATTENDANCE_STATUSES = ["NOT YET", "YES", "NO", "CANCELLED", "POSTPONED"] as const
 
 const fieldClass = "w-full min-w-0 font-mono text-base md:text-xs"
-const selectClass =
-  "box-border h-9 w-full min-w-0 px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
+const formControlClass =
+  "box-border h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base text-foreground shadow-xs outline-none transition-[color,box-shadow] font-mono md:text-xs dark:bg-input/30 focus-visible:border-ring/70 focus-visible:ring-ring/25 focus-visible:ring-[2px] appearance-none dark:[color-scheme:dark]"
+const selectClass = formControlClass
 const fieldWrapper = "min-w-0 w-full space-y-2"
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
