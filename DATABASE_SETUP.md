@@ -47,19 +47,39 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_publishable_key_here
 
 ## Step 4: Install Dependencies
 
-Run this command in your terminal:
+From the project root:
 
 ```bash
-npm install @supabase/supabase-js
+npm install
 ```
 
 ## Step 5: Create the Database Table
 
 1. In your Supabase dashboard, go to **SQL Editor**
 2. Click **New Query**
-3. Copy and paste the contents of `supabase/migrations/001_create_concerts_table.sql` (creates `shows` table)
-4. Click **Run** (or press Cmd/Ctrl + Enter)
-5. You should see "Success. No rows returned"
+3. Copy and paste the SQL below, then click **Run** (or press Cmd/Ctrl + Enter)
+4. You should see "Success. No rows returned"
+
+```sql
+CREATE TABLE IF NOT EXISTS public.shows (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  show TEXT NOT NULL,
+  date DATE NOT NULL,
+  city TEXT NOT NULL,
+  venue TEXT NOT NULL,
+  ticket TEXT NOT NULL CHECK (ticket IN ('YES', 'NO')),
+  ticket_vendor TEXT NOT NULL DEFAULT '',
+  ticket_location TEXT NOT NULL DEFAULT '',
+  attendance TEXT NOT NULL CHECK (attendance IN ('YES', 'NO', 'NOT YET', 'CANCELLED', 'POSTPONED')),
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_shows_date ON public.shows (date);
+CREATE INDEX IF NOT EXISTS idx_shows_city ON public.shows (city);
+CREATE INDEX IF NOT EXISTS idx_shows_attendance ON public.shows (attendance);
+```
 
 ## Step 6: Verify Setup
 
@@ -80,10 +100,14 @@ When deploying to Vercel:
 
 1. Go to your Vercel project settings
 2. Navigate to **Environment Variables**
-3. Add the same two variables:
+3. Add at minimum:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-4. Redeploy your app
+   - `CRON_SECRET` — random string; secures the daily cron that keeps your free-tier Supabase project active and auto-marks past shows as attended
+4. If you use Eventim email forwarding, also add `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET` (see [README.md](./README.md#eventim-email-forwarding))
+5. Redeploy your app
+
+For the full environment variable list, see [README.md — Deployment](./README.md#deployment-vercel).
 
 ## Troubleshooting
 
@@ -93,7 +117,7 @@ When deploying to Vercel:
 - Restart your dev server after adding environment variables
 
 ### "Failed to fetch shows" error
-- Check that you've run the SQL migration (Step 5)
+- Check that you've created the `shows` table (Step 5)
 - Verify your Supabase URL and key are correct
 - Check the browser console for more detailed error messages
 
@@ -110,7 +134,7 @@ The **Publishable key** (also called anon/public key) is safe to use in client-s
 ## Next Steps (Optional)
 
 - Add user authentication for multi-user support
-- Set up real-time subscriptions for live updates
 - Add data validation and constraints
 - Set up backups
+- See [README.md](./README.md) for Eventim email forwarding setup
 

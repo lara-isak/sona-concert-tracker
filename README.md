@@ -4,129 +4,126 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
 
 ## Features
 
-- Track shows with detailed information
+- Track shows with detailed information (artist, date, city, venue, tickets, attendance, notes)
 - Filter by attendance status and year
-- Search functionality across shows, cities, and venues
-- Beautiful cyberpunk-inspired UI with neon accents
-- Responsive design for mobile and desktop
-- **Cloud sync** - Data syncs across all devices and browsers via Supabase
-- Import from Google Sheets CSV
-- Add and edit shows directly in the app
+- Search across shows, cities, and venues
+- Add and edit shows in the app (edit opens in a dialog; bottom sheet on mobile)
+- Import from Google Sheets CSV via the in-app Import button
+- **Eventim email forwarding** — forward ticket emails to your Resend inbound address to auto-create shows
+- **Daily cron job** — pings Supabase to prevent free-tier pausing and marks past `NOT YET` shows as attended
+- Cloud sync across devices via Supabase
+- Responsive cyberpunk UI with neon accents
 
 ## Tech Stack
 
-- **Next.js 16** - React framework
-- **TypeScript** - Type safety
-- **Tailwind CSS** - Styling
-- **shadcn/ui** - UI components
-- **Supabase** - PostgreSQL database with real-time sync
-- **Lucide React** - Icons
-- **Vercel Analytics** - Analytics
+- **Next.js 16** — React framework
+- **TypeScript** — Type safety
+- **Tailwind CSS** — Styling
+- **shadcn/ui** — UI components
+- **Supabase** — PostgreSQL database
+- **Resend** — Inbound email webhooks (Eventim forwarding)
+- **Lucide React** — Icons
+- **Vercel Analytics** — Analytics
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+ installed
-- A Supabase account (free tier available)
+- Node.js 18+
+- A [Supabase](https://supabase.com) account (free tier)
+- Optional: [Resend](https://resend.com) account for email forwarding
 
 ### Installation
 
-1. **Clone the repository** (or use your existing project)
+1. **Clone the repository**
 
 2. **Install dependencies:**
    ```bash
    npm install
    ```
 
-3. **Set up Supabase:**
-   - Create a free account at [supabase.com](https://supabase.com)
-   - Create a new project
-   - Get your project URL and publishable key from Settings → API
-   - See [DATABASE_SETUP.md](./DATABASE_SETUP.md) for detailed instructions
+3. **Set up Supabase** — see [DATABASE_SETUP.md](./DATABASE_SETUP.md)
 
-4. **Configure environment variables:**
-   Create a `.env.local` file in the root directory:
+4. **Configure environment variables** — create `.env.local`:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_publishable_key_here
+
+   # Optional — for Eventim email forwarding (local testing)
+   RESEND_API_KEY=re_your_key_here
+   RESEND_WEBHOOK_SECRET=whsec_your_secret_here
    ```
 
-5. **Set up the database:**
-   - Follow the steps in [DATABASE_SETUP.md](./DATABASE_SETUP.md) to create the `shows` table in Supabase
+5. **Create the database table** — follow Step 5 in [DATABASE_SETUP.md](./DATABASE_SETUP.md)
 
-6. **Start the development server:**
+6. **Start the dev server:**
    ```bash
    npm run dev
    ```
 
-7. **Open your browser:**
-   Navigate to [http://localhost:3000](http://localhost:3000)
+7. Open [http://localhost:3000](http://localhost:3000)
 
 ## Project Structure
 
 ```
 sona/
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes (shows, cron, email)
-│   ├── page.tsx           # Main show tracker page
-│   └── layout.tsx         # Root layout
-├── components/            # React components
+├── app/
+│   ├── api/
+│   │   ├── shows/          # CRUD API for shows
+│   │   ├── email/inbound/  # Resend webhook → parse Eventim emails
+│   │   └── cron/keepalive/ # Daily Supabase ping + auto-attendance
+│   ├── page.tsx            # Main show tracker page
+│   └── layout.tsx
+├── components/
 │   ├── show-form-fields.tsx
-│   └── ui/               # shadcn/ui components
-├── lib/                  # Utility functions
-│   ├── shows.ts          # Show type and CSV parser
-│   ├── shows-api.ts      # API client functions
-│   ├── supabase.ts       # Supabase client
-│   └── database.types.ts # Database TypeScript types
-├── DATABASE_SETUP.md     # Database setup guide
-└── vercel.json           # Vercel cron configuration
+│   └── ui/                 # shadcn/ui (button, card, dialog, input, …)
+├── lib/
+│   ├── shows.ts            # Show type and CSV parser
+│   ├── shows-api.ts        # API client
+│   ├── parse-show-from-email.ts
+│   ├── supabase.ts         # Client-side Supabase
+│   ├── supabase-server.ts  # Server-side Supabase (cron)
+│   └── database.types.ts
+├── DATABASE_SETUP.md
+└── vercel.json             # Daily cron schedule
 ```
-
-## Database
-
-This app uses **Supabase** (PostgreSQL) for data storage, enabling:
-- ✅ Cloud sync across all devices
-- ✅ Real-time updates
-- ✅ Secure data storage
-- ✅ Free tier available
-
-See [DATABASE_SETUP.md](./DATABASE_SETUP.md) for complete setup instructions.
 
 ## Importing Data
 
-You can import show data from CSV files in multiple ways:
-- **Via App UI**: Use the "Import" button in the app (easiest method)
-- **Via Supabase Dashboard**: Direct CSV import in Table Editor
-- **Via SQL**: Import using SQL INSERT statements
+- **App UI** — click **Import**, paste Google Sheets CSV export
+- **Supabase Table Editor** — upload CSV directly
+- **Eventim emails** — forward to your Resend receiving address (see below)
 
-See [CSV_IMPORT_GUIDE.md](./CSV_IMPORT_GUIDE.md) for detailed import instructions and methods.
+CSV format: `SHØW, DATE, DOTW (optional), CITY, VENUE, TICKET, TICKET VENDOR, TICKET LOCATION, ATTENDED, NOTE`
 
-## Deployment
+## Eventim Email Forwarding
 
-### Vercel (Recommended)
+1. In [Resend](https://resend.com) → **Receiving**, note your inbound address (e.g. `shows@your-id.resend.app`)
+2. Create a **Webhook** pointing to `https://your-app.vercel.app/api/email/inbound` with event **`email.received`**
+3. Copy the webhook signing secret
+4. In Gmail, forward Eventim order emails to your Resend inbound address (manual or filter)
 
-1. Push your code to GitHub
-2. Import project in Vercel
-3. Add environment variables in Vercel dashboard:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `CRON_SECRET` (random string — keeps the daily cron job secure and prevents Supabase from pausing)
-4. Deploy!
+The app parses artist, date, city, and venue from the email and creates a show with ticket vendor **Eventim**.
 
-The app will automatically sync with your Supabase database.
+## Deployment (Vercel)
+
+1. Push to GitHub and import the project in Vercel
+2. Add environment variables (Production):
+
+   | Variable | Required | Purpose |
+   |----------|----------|---------|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase publishable key |
+   | `CRON_SECRET` | Yes | Secures daily cron (`/api/cron/keepalive`) |
+   | `RESEND_API_KEY` | For email | Fetches inbound email content (Full access key) |
+   | `RESEND_WEBHOOK_SECRET` | For email | Verifies Resend webhook signatures |
+
+3. Deploy — the cron runs daily at noon UTC (keep-alive + auto-attendance)
 
 ## Build
 
-To create a production build:
-
 ```bash
 npm run build
-```
-
-To start the production server:
-
-```bash
 npm start
 ```
 
