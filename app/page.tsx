@@ -5,6 +5,14 @@ import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Search, MapPin, Ticket, FileText, Plus, Upload, X, Edit } from "lucide-react"
 import { parseGoogleSheetsCSV, getDayOfWeek, type Show } from "@/lib/shows"
 import { fetchShows, createShow, importShows, updateShow } from "@/lib/shows-api"
@@ -110,6 +118,88 @@ function AttendanceBadge({ show, today }: { show: Show; today: Date }) {
   }
 
   return null
+}
+
+function ShowEditForm({
+  show,
+  onSubmit,
+  onCancel,
+}: {
+  show: Show
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
+  onCancel: () => void
+}) {
+  const formKey = show.id || `${show.date}-${show.show}`
+
+  return (
+    <form key={`edit-form-${formKey}`} onSubmit={onSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Show Name *</label>
+          <Input name="show" key={`show-${formKey}`} defaultValue={show.show} required className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Date *</label>
+          <Input name="date" type="date" key={`date-${formKey}`} defaultValue={show.date} required className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">City *</label>
+          <Input name="city" key={`city-${formKey}`} defaultValue={show.city} required className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Venue *</label>
+          <Input name="venue" key={`venue-${formKey}`} defaultValue={show.venue} required className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket (YES/NO)</label>
+          <select
+            name="ticket"
+            key={`ticket-${formKey}`}
+            defaultValue={show.ticket}
+            className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
+          >
+            <option value="YES">YES</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket Vendor</label>
+          <Input name="ticketVendor" key={`ticketVendor-${formKey}`} defaultValue={show.ticketVendor} className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket Location</label>
+          <Input name="ticketLocation" key={`ticketLocation-${formKey}`} defaultValue={show.ticketLocation} className="font-mono text-base md:text-xs" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Attendance Status</label>
+          <select
+            name="attendance"
+            key={`attendance-${formKey}`}
+            defaultValue={show.attendance}
+            className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
+          >
+            {ATTENDANCE_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-2 md:col-span-2">
+          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Note</label>
+          <Input name="note" key={`note-${formKey}`} defaultValue={show.note || ""} className="font-mono text-base md:text-xs" />
+        </div>
+      </div>
+      <DialogFooter>
+        <Button type="button" onClick={onCancel} variant="outline" className="font-mono text-xs">
+          Cancel
+        </Button>
+        <Button type="submit" className="font-mono text-xs">
+          Update Show
+        </Button>
+      </DialogFooter>
+    </form>
+  )
 }
 
 export default function ShowTracker() {
@@ -450,100 +540,6 @@ export default function ShowTracker() {
             </Card>
           )}
 
-          {/* Edit Show Form */}
-          {editingShow && (
-            <Card key={`edit-card-${editingShow.id || editingShow.date + editingShow.show}`} className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50">
-              <form key={`edit-form-${editingShow.id || editingShow.date + editingShow.show}`} onSubmit={handleEditShow} className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-mono">Edit Show</h3>
-                  <Button
-                    type="button"
-                    onClick={() => setEditingShow(null)}
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Close edit form"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Show Name *
-                    </label>
-                    <Input name="show" key={`show-${editingShow.id || editingShow.date}`} defaultValue={editingShow.show} required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Date *
-                    </label>
-                    <Input name="date" type="date" key={`date-${editingShow.id || editingShow.date}`} defaultValue={editingShow.date} required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">City *</label>
-                    <Input name="city" key={`city-${editingShow.id || editingShow.date}`} defaultValue={editingShow.city} required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Venue *
-                    </label>
-                    <Input name="venue" key={`venue-${editingShow.id || editingShow.date}`} defaultValue={editingShow.venue} required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket (YES/NO)
-                    </label>
-                    <select
-                      name="ticket"
-                      key={`ticket-${editingShow.id || editingShow.date}`}
-                      defaultValue={editingShow.ticket}
-                      className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-                    >
-                      <option value="YES">YES</option>
-                      <option value="NO">NO</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket Vendor
-                    </label>
-                    <Input name="ticketVendor" key={`ticketVendor-${editingShow.id || editingShow.date}`} defaultValue={editingShow.ticketVendor} className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket Location
-                    </label>
-                    <Input name="ticketLocation" key={`ticketLocation-${editingShow.id || editingShow.date}`} defaultValue={editingShow.ticketLocation} className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Attendance Status
-                    </label>
-                    <select
-                      name="attendance"
-                      key={`attendance-${editingShow.id || editingShow.date}`}
-                      defaultValue={editingShow.attendance}
-                      className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-                    >
-                      {ATTENDANCE_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Note</label>
-                    <Input name="note" key={`note-${editingShow.id || editingShow.date}`} defaultValue={editingShow.note || ""} className="font-mono text-base md:text-xs" />
-                  </div>
-                </div>
-                <Button type="submit" className="font-mono text-xs">
-                  Update Show
-                </Button>
-              </form>
-            </Card>
-          )}
-
           {/* Add Show Form */}
           {showAddForm && (
             <Card className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50">
@@ -743,6 +739,7 @@ export default function ShowTracker() {
             <div className="space-y-4">
               {filteredShows.map((show, index) => {
                 const showDate = normalizeDate(show.date)
+
                 return (
                   <Card
                     key={show.id || index}
@@ -770,7 +767,6 @@ export default function ShowTracker() {
                               {show.id && (
                                 <Button
                                   onClick={() => {
-                                    // Create a fresh copy to ensure React sees it as a new object
                                     setEditingShow({ ...show })
                                     setShowAddForm(false)
                                   }}
@@ -783,62 +779,82 @@ export default function ShowTracker() {
                                 </Button>
                               )}
                             </div>
-                          <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs md:text-sm text-muted-foreground">
-                            <div className="flex items-center gap-1">
-                              <MapPin className="w-3 h-3 md:w-4 md:h-4 text-neon-magenta" />
-                              <span>{show.city}</span>
+                            <div className="flex flex-wrap items-center gap-2 md:gap-3 text-xs md:text-sm text-muted-foreground">
+                              <div className="flex items-center gap-1">
+                                <MapPin className="w-3 h-3 md:w-4 md:h-4 text-neon-magenta" />
+                                <span>{show.city}</span>
+                              </div>
+                              <span className="text-border">•</span>
+                              <span className="line-clamp-1">{show.venue}</span>
                             </div>
-                            <span className="text-border">•</span>
-                            <span className="line-clamp-1">{show.venue}</span>
                           </div>
                         </div>
                       </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AttendanceBadge show={show} today={today} />
+                        {show.ticket === "YES" && (
+                          <>
+                            {show.ticketVendor && show.ticketVendor.trim() !== "" && (
+                              <Badge
+                                variant="outline"
+                                className="border-neon-purple/50 text-neon-purple bg-neon-purple/10 font-mono text-xs"
+                              >
+                                <Ticket className="w-3 h-3 mr-1" />
+                                {show.ticketVendor}
+                              </Badge>
+                            )}
+                            {show.ticketLocation && show.ticketLocation.trim() !== "" && show.ticketLocation !== "N/A" && (
+                              <Badge variant="outline" className="border-border/50 text-muted-foreground font-mono text-xs">
+                                {show.ticketLocation}
+                              </Badge>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <AttendanceBadge show={show} today={today} />
-                      {show.ticket === "YES" && (
-                        <>
-                          {show.ticketVendor && show.ticketVendor.trim() !== "" && (
-                            <Badge
-                              variant="outline"
-                              className="border-neon-purple/50 text-neon-purple bg-neon-purple/10 font-mono text-xs"
-                            >
-                              <Ticket className="w-3 h-3 mr-1" />
-                              {show.ticketVendor}
-                            </Badge>
-                          )}
-                          {show.ticketLocation && show.ticketLocation.trim() !== "" && show.ticketLocation !== "N/A" && (
-                            <Badge variant="outline" className="border-border/50 text-muted-foreground font-mono text-xs">
-                              {show.ticketLocation}
-                            </Badge>
-                          )}
-                        </>
-                      )}
-                    </div>
-                    </div>
-
-                  {show.note && (
-                    <div className="mt-3 pt-3 border-t border-border/30">
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className="border-neon-orange/50 text-neon-orange bg-neon-orange/10 font-mono text-xs"
-                        >
-                          <FileText className="w-3 h-3 mr-1" />
-                          NOTE
-                        </Badge>
-                        <p className="text-sm text-muted-foreground italic">{show.note}</p>
-                  </div>
-                    </div>
-                  )}
-                </Card>
-                  )
-                })}
+                    {show.note && (
+                      <div className="mt-3 pt-3 border-t border-border/30">
+                        <div className="flex items-center gap-2">
+                          <Badge
+                            variant="outline"
+                            className="border-neon-orange/50 text-neon-orange bg-neon-orange/10 font-mono text-xs"
+                          >
+                            <FileText className="w-3 h-3 mr-1" />
+                            NOTE
+                          </Badge>
+                          <p className="text-sm text-muted-foreground italic">{show.note}</p>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                )
+              })}
             </div>
           )}
         </div>
       </main>
+
+      <Dialog open={!!editingShow} onOpenChange={(open) => !open && setEditingShow(null)}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-card/95 backdrop-blur-sm border-border/50">
+          {editingShow && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-mono">Edit Show</DialogTitle>
+                <DialogDescription className="font-mono text-xs">
+                  Update details for {editingShow.show}
+                </DialogDescription>
+              </DialogHeader>
+              <ShowEditForm
+                show={editingShow}
+                onSubmit={handleEditShow}
+                onCancel={() => setEditingShow(null)}
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
