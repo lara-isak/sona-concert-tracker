@@ -3,9 +3,10 @@ import type { Show } from "@/lib/shows"
 
 export const ATTENDANCE_STATUSES = ["NOT YET", "YES", "NO", "CANCELLED", "POSTPONED"] as const
 
-const fieldClass = "font-mono text-base md:text-xs"
+const fieldClass = "w-full min-w-0 font-mono text-base md:text-xs"
 const selectClass =
-  "w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
+  "box-border h-9 w-full min-w-0 px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
+const fieldWrapper = "min-w-0 w-full space-y-2"
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
@@ -15,39 +16,39 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 
 export function ShowFormFields({ show }: { show?: Show }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <div className="space-y-2">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Show Name *</FieldLabel>
         <Input name="show" defaultValue={show?.show} required className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Date *</FieldLabel>
         <Input name="date" type="date" defaultValue={show?.date} required className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>City *</FieldLabel>
         <Input name="city" defaultValue={show?.city} required className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Venue *</FieldLabel>
         <Input name="venue" defaultValue={show?.venue} required className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Ticket (YES/NO)</FieldLabel>
         <select name="ticket" defaultValue={show?.ticket ?? "NO"} className={selectClass}>
           <option value="YES">YES</option>
           <option value="NO">NO</option>
         </select>
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Ticket Vendor</FieldLabel>
         <Input name="ticketVendor" defaultValue={show?.ticketVendor} className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Ticket Location</FieldLabel>
         <Input name="ticketLocation" defaultValue={show?.ticketLocation} className={fieldClass} />
       </div>
-      <div className="space-y-2">
+      <div className={fieldWrapper}>
         <FieldLabel>Attendance Status</FieldLabel>
         <select name="attendance" defaultValue={show?.attendance ?? "NOT YET"} className={selectClass}>
           {ATTENDANCE_STATUSES.map((status) => (
@@ -57,7 +58,7 @@ export function ShowFormFields({ show }: { show?: Show }) {
           ))}
         </select>
       </div>
-      <div className="space-y-2 md:col-span-2">
+      <div className={`${fieldWrapper} md:col-span-2`}>
         <FieldLabel>Note</FieldLabel>
         <Input name="note" defaultValue={show?.note ?? ""} className={fieldClass} />
       </div>

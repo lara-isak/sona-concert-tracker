@@ -132,13 +132,13 @@ function ShowEditForm({
   isSaving: boolean
 }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="min-w-0 space-y-4">
       <ShowFormFields show={show} />
-      <DialogFooter>
-        <Button type="button" onClick={onCancel} variant="outline" className="font-mono text-xs" disabled={isSaving}>
+      <DialogFooter className="gap-2 sm:justify-end">
+        <Button type="button" onClick={onCancel} variant="outline" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
           Cancel
         </Button>
-        <Button type="submit" className="font-mono text-xs" disabled={isSaving}>
+        <Button type="submit" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
           {isSaving ? "Updating..." : "Update Show"}
         </Button>
       </DialogFooter>
@@ -727,10 +727,10 @@ export default function ShowTracker() {
           if (!open && !isSaving) setEditingShow(null)
         }}
       >
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-card/95 backdrop-blur-sm border-border/50">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-card/95 backdrop-blur-sm border-border/50 sm:max-w-2xl">
           {editingShow && (
             <>
-              <DialogHeader>
+              <DialogHeader className="pr-8 text-left">
                 <DialogTitle className="font-mono">Edit Show</DialogTitle>
                 <DialogDescription className="font-mono text-xs">
                   Update details for {editingShow.show}
