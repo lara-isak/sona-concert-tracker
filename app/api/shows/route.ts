@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       showDate.setHours(0, 0, 0, 0)
-      // If the event date is in the past, mark as "Attended" by default
+      // Mark as attended once the event date has passed (the day after the show)
       if (showDate < today) {
         attendance = "YES"
       } else {
