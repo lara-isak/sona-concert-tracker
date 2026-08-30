@@ -53,9 +53,7 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
    ```
 
 5. **Set up the database:**
-   - Go to Supabase SQL Editor
-   - Run the migration from `supabase/migrations/001_create_concerts_table.sql`
-   - This creates the `shows` table
+   - Follow the steps in [DATABASE_SETUP.md](./DATABASE_SETUP.md) to create the `shows` table in Supabase
 
 6. **Start the development server:**
    ```bash
@@ -70,19 +68,19 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
 ```
 sona/
 ├── app/                    # Next.js app directory
-│   ├── api/               # API routes
-│   │   └── shows/         # Shows API endpoints
+│   ├── api/               # API routes (shows, cron, email)
 │   ├── page.tsx           # Main show tracker page
 │   └── layout.tsx         # Root layout
 ├── components/            # React components
+│   ├── show-form-fields.tsx
 │   └── ui/               # shadcn/ui components
 ├── lib/                  # Utility functions
 │   ├── shows.ts          # Show type and CSV parser
 │   ├── shows-api.ts      # API client functions
 │   ├── supabase.ts       # Supabase client
 │   └── database.types.ts # Database TypeScript types
-└── supabase/             # Database migrations
-    └── migrations/       # SQL migration files
+├── DATABASE_SETUP.md     # Database setup guide
+└── vercel.json           # Vercel cron configuration
 ```
 
 ## Database
@@ -113,6 +111,7 @@ See [CSV_IMPORT_GUIDE.md](./CSV_IMPORT_GUIDE.md) for detailed import instruction
 3. Add environment variables in Vercel dashboard:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `CRON_SECRET` (random string — keeps the daily cron job secure and prevents Supabase from pausing)
 4. Deploy!
 
 The app will automatically sync with your Supabase database.

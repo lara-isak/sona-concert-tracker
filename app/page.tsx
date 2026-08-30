@@ -14,11 +14,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Search, MapPin, Ticket, FileText, Plus, Upload, X, Edit } from "lucide-react"
+import { ShowFormFields } from "@/components/show-form-fields"
 import { parseGoogleSheetsCSV, getDayOfWeek, type Show } from "@/lib/shows"
 import { fetchShows, createShow, importShows, updateShow } from "@/lib/shows-api"
 
 // Constants
-const ATTENDANCE_STATUSES = ["NOT YET", "YES", "NO", "CANCELLED", "POSTPONED"] as const
 const ATTENDANCE_FILTERS = ["All", "Attended", "Not Attended", "Upcoming"] as const
 
 // Helper function to extract show data from form
@@ -124,78 +124,22 @@ function ShowEditForm({
   show,
   onSubmit,
   onCancel,
+  isSaving,
 }: {
   show: Show
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
   onCancel: () => void
+  isSaving: boolean
 }) {
-  const formKey = show.id || `${show.date}-${show.show}`
-
   return (
-    <form key={`edit-form-${formKey}`} onSubmit={onSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Show Name *</label>
-          <Input name="show" key={`show-${formKey}`} defaultValue={show.show} required className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Date *</label>
-          <Input name="date" type="date" key={`date-${formKey}`} defaultValue={show.date} required className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">City *</label>
-          <Input name="city" key={`city-${formKey}`} defaultValue={show.city} required className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Venue *</label>
-          <Input name="venue" key={`venue-${formKey}`} defaultValue={show.venue} required className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket (YES/NO)</label>
-          <select
-            name="ticket"
-            key={`ticket-${formKey}`}
-            defaultValue={show.ticket}
-            className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-          >
-            <option value="YES">YES</option>
-            <option value="NO">NO</option>
-          </select>
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket Vendor</label>
-          <Input name="ticketVendor" key={`ticketVendor-${formKey}`} defaultValue={show.ticketVendor} className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Ticket Location</label>
-          <Input name="ticketLocation" key={`ticketLocation-${formKey}`} defaultValue={show.ticketLocation} className="font-mono text-base md:text-xs" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Attendance Status</label>
-          <select
-            name="attendance"
-            key={`attendance-${formKey}`}
-            defaultValue={show.attendance}
-            className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-          >
-            {ATTENDANCE_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-2 md:col-span-2">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Note</label>
-          <Input name="note" key={`note-${formKey}`} defaultValue={show.note || ""} className="font-mono text-base md:text-xs" />
-        </div>
-      </div>
+    <form onSubmit={onSubmit} className="space-y-4">
+      <ShowFormFields show={show} />
       <DialogFooter>
-        <Button type="button" onClick={onCancel} variant="outline" className="font-mono text-xs">
+        <Button type="button" onClick={onCancel} variant="outline" className="font-mono text-xs" disabled={isSaving}>
           Cancel
         </Button>
-        <Button type="submit" className="font-mono text-xs">
-          Update Show
+        <Button type="submit" className="font-mono text-xs" disabled={isSaving}>
+          {isSaving ? "Updating..." : "Update Show"}
         </Button>
       </DialogFooter>
     </form>
@@ -213,6 +157,7 @@ export default function ShowTracker() {
   const [importText, setImportText] = useState("")
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
 
   // Load shows from API on mount
   useEffect(() => {
@@ -330,6 +275,7 @@ export default function ShowTracker() {
     if (!newShow) return
 
     try {
+      setIsSaving(true)
       await createShow(newShow)
       const data = await fetchShows()
       setShows(data)
@@ -339,6 +285,8 @@ export default function ShowTracker() {
       const errorMessage = error instanceof Error ? error.message : "Failed to save show"
       alert(`Failed to save show: ${errorMessage}`)
       console.error("Save error:", error)
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -356,6 +304,7 @@ export default function ShowTracker() {
     }
 
     try {
+      setIsSaving(true)
       await updateShow(updatedShow)
       const data = await fetchShows()
       setShows(data)
@@ -364,6 +313,8 @@ export default function ShowTracker() {
       const errorMessage = error instanceof Error ? error.message : "Failed to update show"
       alert(`Failed to update show: ${errorMessage}`)
       console.error("Update error:", error)
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -556,75 +507,9 @@ export default function ShowTracker() {
                     <X className="w-4 h-4" />
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Show Name *
-                    </label>
-                    <Input name="show" required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Date *
-                    </label>
-                    <Input name="date" type="date" required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">City *</label>
-                    <Input name="city" required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Venue *
-                    </label>
-                    <Input name="venue" required className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket (YES/NO)
-                    </label>
-                    <select
-                      name="ticket"
-                      className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-                    >
-                      <option value="YES">YES</option>
-                      <option value="NO">NO</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket Vendor
-                    </label>
-                    <Input name="ticketVendor" className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Ticket Location
-                    </label>
-                    <Input name="ticketLocation" className="font-mono text-base md:text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">
-                      Attendance Status
-                    </label>
-                    <select
-                      name="attendance"
-                      className="w-full px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none font-mono text-base md:text-xs"
-                    >
-                      {ATTENDANCE_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <label className="text-xs uppercase tracking-wider text-muted-foreground font-mono">Note</label>
-                    <Input name="note" className="font-mono text-base md:text-xs" />
-                  </div>
-                </div>
-                <Button type="submit" className="font-mono text-xs">
-                  Add Show
+                <ShowFormFields />
+                <Button type="submit" className="font-mono text-xs" disabled={isSaving}>
+                  {isSaving ? "Adding..." : "Add Show"}
                 </Button>
               </form>
             </Card>
@@ -836,7 +721,12 @@ export default function ShowTracker() {
         </div>
       </main>
 
-      <Dialog open={!!editingShow} onOpenChange={(open) => !open && setEditingShow(null)}>
+      <Dialog
+        open={!!editingShow}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) setEditingShow(null)
+        }}
+      >
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-card/95 backdrop-blur-sm border-border/50">
           {editingShow && (
             <>
@@ -847,9 +737,11 @@ export default function ShowTracker() {
                 </DialogDescription>
               </DialogHeader>
               <ShowEditForm
+                key={editingShow.id}
                 show={editingShow}
                 onSubmit={handleEditShow}
                 onCancel={() => setEditingShow(null)}
+                isSaving={isSaving}
               />
             </>
           )}
