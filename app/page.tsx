@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -158,6 +158,23 @@ export default function ShowTracker() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const hasScrolledToNextRef = useRef(false)
+  const hasSetInitialYearRef = useRef(false)
+
+  // Memoize today's date to avoid recalculating
+  const today = useMemo(() => {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    return date
+  }, [])
+
+  // Next upcoming show (earliest date >= today with attendance NOT YET)
+  const nextShowId = useMemo(() => {
+    const upcoming = shows
+      .filter((show) => show.id && isUpcoming(show, today))
+      .sort((a, b) => a.date.localeCompare(b.date))
+    return upcoming[0]?.id ?? null
+  }, [shows, today])
 
   // Load shows from API on mount
   useEffect(() => {
@@ -177,28 +194,34 @@ export default function ShowTracker() {
     loadShows()
   }, [])
 
-  // Update selected year based on available data
+  // On first load: select the year of the next upcoming show (once)
   useEffect(() => {
-    if (shows.length > 0) {
-      const years = new Set(shows.map((show) => show.date.substring(0, 4)))
-      const sortedYears = Array.from(years).sort()
-      if (sortedYears.length > 0 && !sortedYears.includes(selectedYear)) {
-        setSelectedYear(sortedYears[sortedYears.length - 1])
+    if (hasSetInitialYearRef.current || shows.length === 0) return
+
+    if (nextShowId) {
+      const nextShow = shows.find((show) => show.id === nextShowId)
+      if (nextShow) {
+        hasSetInitialYearRef.current = true
+        const year = nextShow.date.substring(0, 4)
+        if (year !== selectedYear) setSelectedYear(year)
+        return
       }
     }
-  }, [shows, selectedYear])
+
+    const yearSet = new Set(shows.map((show) => show.date.substring(0, 4)))
+    const sortedYears = Array.from(yearSet).sort()
+    if (sortedYears.length > 0 && !sortedYears.includes(selectedYear)) {
+      hasSetInitialYearRef.current = true
+      setSelectedYear(sortedYears[sortedYears.length - 1])
+    } else if (sortedYears.length > 0) {
+      hasSetInitialYearRef.current = true
+    }
+  }, [shows, selectedYear, nextShowId])
 
   const years = useMemo(() => {
     const yearSet = new Set(shows.map((show) => show.date.substring(0, 4)))
     return Array.from(yearSet).sort()
   }, [shows])
-
-  // Memoize today's date to avoid recalculating
-  const today = useMemo(() => {
-    const date = new Date()
-    date.setHours(0, 0, 0, 0)
-    return date
-  }, [])
 
   const filteredShows = useMemo(() => {
     const searchLower = searchQuery.toLowerCase()
@@ -222,6 +245,20 @@ export default function ShowTracker() {
       return matchesSearch && matchesAttended && matchesYear
     })
   }, [shows, searchQuery, attendedFilter, selectedYear, today])
+
+  // On first load, scroll to the next upcoming show
+  useEffect(() => {
+    if (hasScrolledToNextRef.current || isLoading || !nextShowId) return
+    if (!filteredShows.some((show) => show.id === nextShowId)) return
+
+    const el = document.getElementById(`show-${nextShowId}`)
+    if (!el) return
+
+    hasScrolledToNextRef.current = true
+    requestAnimationFrame(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" })
+    })
+  }, [isLoading, nextShowId, filteredShows])
 
   const stats = useMemo(() => {
     const yearShows = shows.filter((show) => show.date.startsWith(selectedYear))
@@ -624,11 +661,17 @@ export default function ShowTracker() {
             <div className="space-y-4">
               {filteredShows.map((show, index) => {
                 const showDate = normalizeDate(show.date)
+                const isNextShow = show.id === nextShowId
 
                 return (
                   <Card
                     key={show.id || index}
-                    className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/30 hover:shadow-[0_0_20px_rgba(0,255,255,0.1)] transition-all duration-300"
+                    id={show.id ? `show-${show.id}` : undefined}
+                    className={`p-4 md:p-6 backdrop-blur-sm transition-all duration-300 scroll-mt-4 ${
+                      isNextShow
+                        ? "bg-primary/5 border-primary/40 shadow-[0_0_20px_rgba(0,255,255,0.12)]"
+                        : "bg-card/50 border-border/50 hover:border-primary/30 hover:shadow-[0_0_20px_rgba(0,255,255,0.1)]"
+                    }`}
                   >
                     <div className="flex flex-col gap-4">
                       <div className="flex-1 space-y-3">
