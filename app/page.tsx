@@ -16,6 +16,7 @@ import {
 import { Search, MapPin, Ticket, FileText, Plus, X, Edit, Trash2, ArrowUp } from "lucide-react"
 import { toast } from "sonner"
 import { ShowFormFields } from "@/components/show-form-fields"
+import { useVisualViewport } from "@/lib/use-visual-viewport"
 import { getDayOfWeek, type Show } from "@/lib/shows"
 import { fetchShows, createShow, updateShow, deleteShow } from "@/lib/shows-api"
 
@@ -209,6 +210,7 @@ export default function ShowTracker() {
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [showBackToTop, setShowBackToTop] = useState(false)
+  useVisualViewport()
   const hasScrolledToNextRef = useRef(false)
   const hasSetInitialYearRef = useRef(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -354,6 +356,15 @@ export default function ShowTracker() {
     }
   }, [shows, selectedYear, today])
 
+  const allTimeStats = useMemo(
+    () => ({
+      total: shows.length,
+      attended: shows.filter((show) => show.attendance === "YES").length,
+      upcoming: shows.filter((show) => isUpcoming(show, today)).length,
+    }),
+    [shows, today]
+  )
+
   const handleAddShow = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const form = e.currentTarget
@@ -428,7 +439,7 @@ export default function ShowTracker() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row h-dvh bg-background overflow-hidden">
+    <div className="flex flex-col md:flex-row h-[var(--vvh,100dvh)] bg-background overflow-hidden">
       {/* Mobile Header */}
       <div className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between gap-4">
               <div className="shrink-0">
@@ -495,13 +506,18 @@ export default function ShowTracker() {
 
         <div className="p-4 border-t border-border/50">
           <div className="space-y-2 text-xs font-mono">
+            <p className="uppercase tracking-wider text-muted-foreground mb-3">All time</p>
             <div className="flex justify-between text-muted-foreground">
-              <span>STATUS</span>
-              <span className="text-neon-cyan">ONLINE</span>
+              <span>SHOWS</span>
+              <span className="text-neon-cyan">{allTimeStats.total}</span>
             </div>
             <div className="flex justify-between text-muted-foreground">
-              <span>MODE</span>
-              <span className="text-neon-magenta">TRACKING</span>
+              <span>ATTENDED</span>
+              <span className="text-green-400">{allTimeStats.attended}</span>
+            </div>
+            <div className="flex justify-between text-muted-foreground">
+              <span>UPCOMING</span>
+              <span className="text-neon-magenta">{allTimeStats.upcoming}</span>
             </div>
           </div>
         </div>
@@ -509,7 +525,7 @@ export default function ShowTracker() {
 
       {/* Main Content */}
       <main ref={mainRef} className="flex-1 min-h-0 overflow-auto">
-        <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-6 md:space-y-8">
+        <div className="max-w-7xl mx-auto p-4 pb-28 md:p-8 space-y-6 md:space-y-8">
           {/* Header */}
           <div className="space-y-4">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -543,10 +559,10 @@ export default function ShowTracker() {
                   <div className="text-xs md:text-sm text-muted-foreground uppercase tracking-wider">Total</div>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="hidden md:flex gap-2">
                 <Button
                   onClick={() => {
-                    setShowAddForm(!showAddForm)
+                    setShowAddForm(true)
                     setEditingShow(null)
                   }}
                   variant="default"
@@ -559,30 +575,6 @@ export default function ShowTracker() {
               </div>
             </div>
           </div>
-
-          {/* Add Show Form */}
-          {showAddForm && (
-            <Card className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50">
-              <form onSubmit={handleAddShow} className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-mono">Add New Show</h3>
-                  <Button
-                    type="button"
-                    onClick={() => setShowAddForm(false)}
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Close add form"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <ShowFormFields />
-                <Button type="submit" className="font-mono text-xs" disabled={isSaving}>
-                  {isSaving ? "Adding..." : "Add Show"}
-                </Button>
-              </form>
-            </Card>
-          )}
 
           {/* Filters */}
           <Card className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50 shadow-[0_0_30px_rgba(0,0,0,0.5)]">
@@ -642,17 +634,26 @@ export default function ShowTracker() {
 
                 {/* Loading State */}
                 {isLoading && (
-                  <Card className="p-8 md:p-12 bg-card/30 backdrop-blur-sm border-border/50 text-center">
-                    <div className="space-y-3">
-                      <div
-                        className="text-2xl md:text-4xl font-mono text-neon-cyan"
-                        style={{ textShadow: "0 0 20px oklch(0.72 0.21 195 / 0.5)" }}
-                      >
-                        LOADING...
-                      </div>
-                      <p className="text-muted-foreground font-mono text-xs md:text-sm">Fetching shows...</p>
-                    </div>
-                  </Card>
+                  <div className="space-y-4" aria-busy="true" aria-label="Loading shows">
+                    {[0, 1, 2].map((i) => (
+                      <Card key={i} className="p-4 md:p-6 bg-card/30 border-border/50 animate-pulse">
+                        <div className="flex items-start gap-3 md:gap-4">
+                          <div className="min-w-[60px] md:min-w-[80px] flex flex-col items-center gap-2">
+                            <div className="h-6 w-8 rounded bg-muted/60" />
+                            <div className="h-3 w-10 rounded bg-muted/40" />
+                          </div>
+                          <div className="flex-1 space-y-3">
+                            <div className="h-5 w-2/3 rounded bg-muted/60" />
+                            <div className="h-3 w-1/2 rounded bg-muted/40" />
+                            <div className="flex gap-2 pt-1">
+                              <div className="h-5 w-20 rounded bg-muted/40" />
+                              <div className="h-5 w-16 rounded bg-muted/40" />
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
                 )}
 
                 {/* Error State */}
@@ -776,7 +777,7 @@ export default function ShowTracker() {
                                   }}
                                   variant="ghost"
                                   size="sm"
-                                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                                  className="h-11 w-11 -mr-2 -mt-2 md:h-8 md:w-8 md:mr-0 md:mt-0 p-0 shrink-0 text-muted-foreground hover:text-foreground"
                                   aria-label={`Edit ${show.show}`}
                                 >
                                   <Edit className="w-4 h-4" />
@@ -847,12 +848,57 @@ export default function ShowTracker() {
         onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
         aria-label="Back to top"
         tabIndex={showBackToTop ? 0 : -1}
-        className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] md:right-8 md:bottom-8 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
+        className={`fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] md:right-8 md:bottom-8 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
           showBackToTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
         <ArrowUp className="w-5 h-5" />
       </button>
+
+      {/* Floating add button (mobile) */}
+      <button
+        type="button"
+        onClick={() => {
+          setShowAddForm(true)
+          setEditingShow(null)
+        }}
+        aria-label="Add show"
+        className="md:hidden fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_20px_rgba(0,255,255,0.4)] transition-transform active:scale-95"
+      >
+        <Plus className="w-6 h-6" />
+      </button>
+
+      {/* Add show dialog */}
+      <Dialog
+        open={showAddForm}
+        onOpenChange={(open) => {
+          if (!open && !isSaving) setShowAddForm(false)
+        }}
+      >
+        <DialogContent className="max-h-[calc(var(--vvh,100dvh)*0.9)] overflow-y-auto overflow-x-hidden bg-card/95 backdrop-blur-sm border-border/50 sm:max-w-2xl">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle className="font-mono">Add Show</DialogTitle>
+            <DialogDescription className="font-mono text-xs">Fill in the details for a new show</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddShow} className="min-w-0 space-y-4">
+            <ShowFormFields />
+            <DialogFooter className="gap-2 sm:justify-end">
+              <Button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                variant="outline"
+                className="w-full font-mono text-xs sm:w-auto"
+                disabled={isSaving}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
+                {isSaving ? "Adding..." : "Add Show"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={!!editingShow}
@@ -860,7 +906,7 @@ export default function ShowTracker() {
           if (!open && !isSaving) setEditingShow(null)
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden bg-card/95 backdrop-blur-sm border-border/50 sm:max-w-2xl">
+        <DialogContent className="max-h-[calc(var(--vvh,100dvh)*0.9)] overflow-y-auto overflow-x-hidden bg-card/95 backdrop-blur-sm border-border/50 sm:max-w-2xl">
           {editingShow && (
             <>
               <DialogHeader className="pr-8 text-left">

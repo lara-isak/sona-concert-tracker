@@ -7,7 +7,7 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
 - Track shows with detailed information (artist, date, city, venue, tickets, attendance, notes)
 - Filter by attendance status and year
 - Search across shows, cities, and venues (searches all years)
-- Add, edit and delete shows in the app (edit opens in a dialog; bottom sheet on mobile)
+- Add, edit and delete shows in the app (dialogs; bottom sheet on mobile, floating + button)
 - **Eventim email forwarding** — forward ticket emails to your Resend inbound address to auto-create shows
 - **Daily cron job** — pings Supabase to prevent free-tier pausing and marks past `NOT YET` shows as attended
 - Cloud sync across devices via Supabase
