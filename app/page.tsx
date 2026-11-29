@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect, useRef } from "react"
+import { Fragment, useState, useMemo, useEffect, useRef } from "react"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -65,12 +65,13 @@ function isUpcoming(show: Show, today: Date): boolean {
   return showDate >= today
 }
 
-// "Today" / "Tomorrow" / "In N days" label for an upcoming show
-function getCountdownLabel(date: string, today: Date): string {
-  const days = Math.round((normalizeDate(date).getTime() - today.getTime()) / 86_400_000)
-  if (days <= 0) return "TODAY"
-  if (days === 1) return "TOMORROW"
-  return `IN ${days} DAYS`
+// "March" (or "March 2025" when the list spans years) from a "YYYY-MM" key
+function formatMonthHeading(monthKey: string, includeYear: boolean): string {
+  const [year, month] = monthKey.split("-").map(Number)
+  return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+    month: "long",
+    ...(includeYear && { year: "numeric" }),
+  })
 }
 
 // Attendance Badge Component
@@ -325,9 +326,12 @@ export default function ShowTracker() {
     if (hasScrolledToNextRef.current || isLoading || !nextShowId) return
     if (!filteredShows.some((show) => show.id === nextShowId)) return
 
-    const el = document.getElementById(`show-${nextShowId}`)
+    const card = document.getElementById(`show-${nextShowId}`)
     const container = mainRef.current
-    if (!el || !container) return
+    if (!card || !container) return
+    // If the card is the first of its month, scroll to the month heading above it
+    const prev = card.previousElementSibling
+    const el = prev instanceof HTMLElement && prev.hasAttribute("data-month-heading") ? prev : card
 
     hasScrolledToNextRef.current = true
     // Scroll only the main container (not the document) so the mobile header stays visible
@@ -718,10 +722,23 @@ export default function ShowTracker() {
               {filteredShows.map((show, index) => {
                 const showDate = normalizeDate(show.date)
                 const isNextShow = show.id === nextShowId
+                const monthKey = show.date.substring(0, 7)
+                const isFirstOfMonth = index === 0 || filteredShows[index - 1].date.substring(0, 7) !== monthKey
 
                 return (
+                  <Fragment key={show.id || index}>
+                  {isFirstOfMonth && (
+                    <div
+                      data-month-heading
+                      className={`flex items-center gap-3 ${index === 0 ? "" : "pt-4"}`}
+                    >
+                      <h2 className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-mono shrink-0">
+                        {formatMonthHeading(monthKey, isSearching)}
+                      </h2>
+                      <div className="h-px flex-1 bg-border/50" />
+                    </div>
+                  )}
                   <Card
-                    key={show.id || index}
                     id={show.id ? `show-${show.id}` : undefined}
                     className={`p-4 md:p-6 backdrop-blur-sm transition-all duration-300 scroll-mt-4 ${
                       isNextShow
@@ -779,11 +796,6 @@ export default function ShowTracker() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
-                        {isNextShow && (
-                          <Badge className="bg-neon-magenta/20 text-neon-magenta border border-neon-magenta/50 shadow-[0_0_10px_rgba(255,0,255,0.2)] font-mono text-xs">
-                            NEXT UP · {getCountdownLabel(show.date, today)}
-                          </Badge>
-                        )}
                         <AttendanceBadge show={show} today={today} />
                         {show.ticket === "YES" && (
                           <>
@@ -821,6 +833,7 @@ export default function ShowTracker() {
                       </div>
                     )}
                   </Card>
+                  </Fragment>
                 )
               })}
             </div>
