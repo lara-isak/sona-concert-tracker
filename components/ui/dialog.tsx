@@ -51,13 +51,21 @@ function DialogContent({
         className={cn(
           "bg-background fixed z-50 flex w-full flex-col gap-4 border shadow-lg duration-200 outline-none",
           "overflow-x-hidden overscroll-contain",
-          "max-sm:inset-x-0 max-sm:bottom-[var(--kb,0px)] max-sm:top-auto max-sm:max-h-[calc(var(--vvh,100dvh)*0.9)] max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:p-4",
+          "max-sm:inset-x-0 max-sm:bottom-auto max-sm:top-[calc(var(--vvt,0px)+var(--vvh,100dvh))] max-sm:max-h-[calc(var(--vvh,100dvh)*0.9)] max-sm:translate-x-0 max-sm:-translate-y-full max-sm:rounded-b-none max-sm:rounded-t-xl max-sm:p-4",
           "max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom",
           "sm:top-[50%] sm:left-[50%] sm:max-w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:p-6",
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
           className
         )}
         {...props}
+        onOpenAutoFocus={(e) => {
+          props.onOpenAutoFocus?.(e)
+          // On touch devices, don't focus the first field (which would pop up the keyboard immediately)
+          if (!e.defaultPrevented && window.matchMedia("(pointer: coarse)").matches) {
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement | null)?.focus()
+          }
+        }}
       >
         {children}
         <DialogPrimitive.Close className="absolute top-4 right-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none disabled:pointer-events-none">

@@ -8,7 +8,8 @@ import { useEffect } from "react"
  *
  * Sets CSS variables on <html>:
  *   --vvh  visible viewport height (shrinks when the keyboard opens)
- *   --kb   height of the area covered by the keyboard (0 when closed)
+ *   --vvt  offset of the visible viewport from the top of the layout viewport
+ *          (iOS pans the page when the keyboard opens; fixed elements use this to stay in view)
  *
  * Also scrolls a focused form field to the middle of its scroll container,
  * so the field below it stays visible while typing.
@@ -21,7 +22,7 @@ export function useVisualViewport() {
     const update = () => {
       if (!vv) return
       root.style.setProperty("--vvh", `${vv.height}px`)
-      root.style.setProperty("--kb", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`)
+      root.style.setProperty("--vvt", `${vv.offsetTop}px`)
       // iOS pans the whole document when the keyboard opens; our layout is already sized
       // to the visible area, so undo the pan to keep the header in view.
       if (window.scrollY !== 0) window.scrollTo(0, 0)
