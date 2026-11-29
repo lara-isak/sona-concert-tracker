@@ -419,6 +419,11 @@ export default function ShowTracker() {
     }
   }
 
+  const scrollToTop = (e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
   const handleDeleteShow = async () => {
     if (!editingShow?.id) return
     try {
@@ -441,16 +446,20 @@ export default function ShowTracker() {
   return (
     <div className="flex flex-col md:flex-row h-[var(--vvh,100dvh)] bg-background overflow-hidden">
       {/* Mobile Header */}
-      <div className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between gap-4">
-              <div className="shrink-0">
-        <h1
-          className="text-xl font-bold tracking-wider text-neon-cyan font-mono"
-          style={{ textShadow: "0 0 20px oklch(0.72 0.21 195 / 0.5)" }}
-        >
-                  SONA
-        </h1>
-                <p className="text-xs text-muted-foreground font-mono uppercase tracking-wider mt-0.5">SHOW TRACKER</p>
-              </div>
+      {/* Tapping the header scrolls the list back to the top (like tapping the status bar in iOS apps) */}
+      <div
+        onClick={scrollToTop}
+        className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between gap-4"
+      >
+        <button type="button" onClick={scrollToTop} aria-label="Scroll to top" className="shrink-0 text-left">
+          <h1
+            className="text-xl font-bold tracking-wider text-neon-cyan font-mono"
+            style={{ textShadow: "0 0 20px oklch(0.72 0.21 195 / 0.5)" }}
+          >
+            SONA
+          </h1>
+          <p className="text-xs text-muted-foreground font-mono uppercase tracking-wider mt-0.5">SHOW TRACKER</p>
+        </button>
         <div
           ref={mobileYearsRef}
           className="flex gap-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -842,13 +851,13 @@ export default function ShowTracker() {
         </div>
       </main>
 
-      {/* Back to top */}
+      {/* Back to top (desktop only; on mobile, tap the header) */}
       <button
         type="button"
-        onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
+        onClick={scrollToTop}
         aria-label="Back to top"
         tabIndex={showBackToTop ? 0 : -1}
-        className={`fixed right-[5.25rem] bottom-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)] md:right-8 md:bottom-8 z-40 flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
+        className={`hidden md:flex fixed right-8 bottom-8 z-40 h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
           showBackToTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
