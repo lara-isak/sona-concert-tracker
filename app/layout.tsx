@@ -2,6 +2,7 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Roboto } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { Toaster } from "sonner"
 import "./globals.css"
 
 const roboto = Roboto({
@@ -25,6 +26,17 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className={`${roboto.variable} font-sans antialiased`}>
         {children}
+        <Toaster
+          theme="dark"
+          position="top-center"
+          toastOptions={{
+            classNames: {
+              toast: "!bg-card/95 !backdrop-blur-sm !border-border/50 !font-mono !text-xs",
+              success: "!border-primary/50 !text-primary",
+              error: "!border-destructive/50 !text-destructive",
+            },
+          }}
+        />
         <Analytics />
       </body>
     </html>

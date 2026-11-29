@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Search, MapPin, Ticket, FileText, Plus, X, Edit, Trash2, ArrowUp } from "lucide-react"
+import { toast } from "sonner"
 import { ShowFormFields } from "@/components/show-form-fields"
 import { getDayOfWeek, type Show } from "@/lib/shows"
 import { fetchShows, createShow, updateShow, deleteShow } from "@/lib/shows-api"
@@ -26,7 +27,7 @@ function extractShowFromForm(form: HTMLFormElement): Omit<Show, "id"> | null {
   const formData = new FormData(form)
   const dateStr = formData.get("date") as string
   if (!dateStr) {
-    alert("Please select a date.")
+    toast.error("Please select a date.")
     return null
   }
 
@@ -43,7 +44,7 @@ function extractShowFromForm(form: HTMLFormElement): Omit<Show, "id"> | null {
   }
 
   if (!show.show || !show.city || !show.venue) {
-    alert("Please fill in all required fields (Show, City, Venue).")
+    toast.error("Please fill in all required fields (Show, City, Venue).")
     return null
   }
 
@@ -62,6 +63,14 @@ function isUpcoming(show: Show, today: Date): boolean {
   if (show.attendance !== "NOT YET") return false
   const showDate = normalizeDate(show.date)
   return showDate >= today
+}
+
+// "Today" / "Tomorrow" / "In N days" label for an upcoming show
+function getCountdownLabel(date: string, today: Date): string {
+  const days = Math.round((normalizeDate(date).getTime() - today.getTime()) / 86_400_000)
+  if (days <= 0) return "TODAY"
+  if (days === 1) return "TOMORROW"
+  return `IN ${days} DAYS`
 }
 
 // Attendance Badge Component
@@ -356,9 +365,10 @@ export default function ShowTracker() {
       setShows(data)
       form.reset()
       setShowAddForm(false)
+      toast.success(`Added ${newShow.show}`)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to save show"
-      alert(`Failed to save show: ${errorMessage}`)
+      toast.error(`Failed to save show: ${errorMessage}`)
       console.error("Save error:", error)
     } finally {
       setIsSaving(false)
@@ -384,9 +394,10 @@ export default function ShowTracker() {
       const data = await fetchShows()
       setShows(data)
       setEditingShow(null)
+      toast.success(`Updated ${updatedShow.show}`)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to update show"
-      alert(`Failed to update show: ${errorMessage}`)
+      toast.error(`Failed to update show: ${errorMessage}`)
       console.error("Update error:", error)
     } finally {
       setIsSaving(false)
@@ -399,11 +410,13 @@ export default function ShowTracker() {
       setIsSaving(true)
       await deleteShow(editingShow.id)
       const deletedId = editingShow.id
+      const deletedName = editingShow.show
       setShows((prev) => prev.filter((show) => show.id !== deletedId))
       setEditingShow(null)
+      toast.success(`Deleted ${deletedName}`)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to delete show"
-      alert(`Failed to delete show: ${errorMessage}`)
+      toast.error(`Failed to delete show: ${errorMessage}`)
       console.error("Delete error:", error)
     } finally {
       setIsSaving(false)
@@ -685,6 +698,19 @@ export default function ShowTracker() {
                 <p className="text-muted-foreground font-mono text-xs md:text-sm">
                   No shows match your current filters
                 </p>
+                {(isSearching || attendedFilter !== "All") && (
+                  <Button
+                    onClick={() => {
+                      setSearchQuery("")
+                      setAttendedFilter("All")
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="font-mono text-xs"
+                  >
+                    Clear filters
+                  </Button>
+                )}
               </div>
             </Card>
           ) : (
@@ -753,6 +779,11 @@ export default function ShowTracker() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        {isNextShow && (
+                          <Badge className="bg-neon-magenta/20 text-neon-magenta border border-neon-magenta/50 shadow-[0_0_10px_rgba(255,0,255,0.2)] font-mono text-xs">
+                            NEXT UP · {getCountdownLabel(show.date, today)}
+                          </Badge>
+                        )}
                         <AttendanceBadge show={show} today={today} />
                         {show.ticket === "YES" && (
                           <>
