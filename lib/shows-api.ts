@@ -61,27 +61,6 @@ export async function createShow(show: Show): Promise<Show> {
   }
 }
 
-export async function importShows(shows: Show[]): Promise<void> {
-  try {
-    const response = await fetch(API_BASE, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ shows }),
-    })
-
-    if (!response.ok) {
-      throw new Error(await getErrorMessage(response, "Failed to import shows"))
-    }
-
-    await response.json()
-  } catch (error) {
-    console.error("Error importing shows:", error)
-    throw error
-  }
-}
-
 export async function updateShow(show: Show & { id: string }): Promise<Show> {
   try {
     const response = await fetch(API_BASE, {
@@ -100,6 +79,19 @@ export async function updateShow(show: Show & { id: string }): Promise<Show> {
     return data.show
   } catch (error) {
     console.error("Error updating show:", error)
+    throw error
+  }
+}
+
+export async function deleteShow(id: string): Promise<void> {
+  try {
+    const response = await fetch(`${API_BASE}?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response, "Failed to delete show"))
+    }
+  } catch (error) {
+    console.error("Error deleting show:", error)
     throw error
   }
 }

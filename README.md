@@ -6,9 +6,8 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
 
 - Track shows with detailed information (artist, date, city, venue, tickets, attendance, notes)
 - Filter by attendance status and year
-- Search across shows, cities, and venues
-- Add and edit shows in the app (edit opens in a dialog; bottom sheet on mobile)
-- Import from Google Sheets CSV via the in-app Import button
+- Search across shows, cities, and venues (searches all years)
+- Add, edit and delete shows in the app (edit opens in a dialog; bottom sheet on mobile)
 - **Eventim email forwarding** — forward ticket emails to your Resend inbound address to auto-create shows
 - **Daily cron job** — pings Supabase to prevent free-tier pausing and marks past `NOT YET` shows as attended
 - Cloud sync across devices via Supabase
@@ -78,7 +77,7 @@ sona/
 │   ├── show-form-fields.tsx
 │   └── ui/                 # shadcn/ui (button, card, dialog, input, …)
 ├── lib/
-│   ├── shows.ts            # Show type and CSV parser
+│   ├── shows.ts            # Show type and helpers
 │   ├── shows-api.ts        # API client
 │   ├── parse-show-from-email.ts
 │   ├── supabase.ts         # Client-side Supabase
@@ -90,7 +89,6 @@ sona/
 
 ## Importing Data
 
-- **App UI** — click **Import**, paste Google Sheets CSV export
 - **Supabase Table Editor** — upload CSV directly
 - **Eventim emails** — forward to your Resend receiving address (see below)
 

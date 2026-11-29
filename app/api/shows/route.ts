@@ -142,71 +142,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PUT - Update multiple shows (for bulk import)
-export async function PUT(request: NextRequest) {
-  try {
-    const body = await request.json()
-    const shows: Show[] = body.shows
-
-    if (!shows || !Array.isArray(shows) || shows.length === 0) {
-      return NextResponse.json({ error: "No shows provided to import" }, { status: 400 })
-    }
-
-    // Validate shows data
-    for (const show of shows) {
-      if (!show.show || !show.date || !show.city || !show.venue) {
-        return NextResponse.json(
-          { error: `Invalid show data: missing required fields (show: ${show.show}, date: ${show.date}, city: ${show.city}, venue: ${show.venue})` },
-          { status: 400 }
-        )
-      }
-      
-      // Validate date format and value
-      const dateValidation = validateDate(show.date, show.show)
-      if (!dateValidation.valid) {
-        return NextResponse.json({ error: dateValidation.error }, { status: 400 })
-      }
-    }
-
-    // Delete all existing shows
-    // Use a filter that matches all rows: created_at >= a very old date (matches all rows)
-    const { error: deleteError } = await supabase.from("shows").delete().gte("created_at", "1970-01-01")
-
-    if (deleteError) {
-      console.error("Delete error:", deleteError)
-      return NextResponse.json({ error: `Failed to delete existing shows: ${deleteError.message} (Code: ${deleteError.code})` }, { status: 500 })
-    }
-
-    // Insert new shows
-    const showsToInsert: Database["public"]["Tables"]["shows"]["Insert"][] = shows.map((show) => ({
-      show: show.show,
-      date: show.date,
-      city: show.city,
-      venue: show.venue,
-      ticket: show.ticket,
-      ticket_vendor: show.ticketVendor,
-      ticket_location: show.ticketLocation,
-      attendance: show.attendance,
-      note: show.note || null,
-    }))
-
-    const { data, error } = await supabase.from("shows").insert(showsToInsert as any).select()
-
-    if (error) {
-      console.error("Supabase insert error:", error)
-      return NextResponse.json({ 
-        error: `Failed to insert shows: ${formatSupabaseError(error)}` 
-      }, { status: 500 })
-    }
-
-    return NextResponse.json({ shows: data, count: data?.length || 0 })
-  } catch (error) {
-    console.error("API error:", error)
-    const errorMessage = error instanceof Error ? error.message : "Failed to update shows"
-    return NextResponse.json({ error: errorMessage }, { status: 500 })
-  }
-}
-
 // PATCH - Update a single show
 export async function PATCH(request: NextRequest) {
   try {
@@ -271,6 +206,33 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     console.error("API error:", error)
     const errorMessage = error instanceof Error ? error.message : "Failed to update show"
+    return NextResponse.json({ error: errorMessage }, { status: 500 })
+  }
+}
+
+// DELETE - Delete a single show by id (?id=...)
+export async function DELETE(request: NextRequest) {
+  try {
+    const id = request.nextUrl.searchParams.get("id")
+    if (!id) {
+      return NextResponse.json({ error: "Show ID is required" }, { status: 400 })
+    }
+
+    const { data, error } = await supabase.from("shows").delete().eq("id", id).select("id")
+
+    if (error) {
+      console.error("Supabase error:", error)
+      return NextResponse.json({ error: `Failed to delete show: ${formatSupabaseError(error)}` }, { status: 500 })
+    }
+
+    if (!data || data.length === 0) {
+      return NextResponse.json({ error: "Show not found" }, { status: 404 })
+    }
+
+    return NextResponse.json({ id }, { status: 200 })
+  } catch (error) {
+    console.error("API error:", error)
+    const errorMessage = error instanceof Error ? error.message : "Failed to delete show"
     return NextResponse.json({ error: errorMessage }, { status: 500 })
   }
 }

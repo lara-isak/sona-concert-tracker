@@ -13,10 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, MapPin, Ticket, FileText, Plus, Upload, X, Edit } from "lucide-react"
+import { Search, MapPin, Ticket, FileText, Plus, X, Edit, Trash2 } from "lucide-react"
 import { ShowFormFields } from "@/components/show-form-fields"
-import { parseGoogleSheetsCSV, getDayOfWeek, type Show } from "@/lib/shows"
-import { fetchShows, createShow, importShows, updateShow } from "@/lib/shows-api"
+import { getDayOfWeek, type Show } from "@/lib/shows"
+import { fetchShows, createShow, updateShow, deleteShow } from "@/lib/shows-api"
 
 // Constants
 const ATTENDANCE_FILTERS = ["All", "Attended", "Not Attended", "Upcoming"] as const
@@ -124,23 +124,65 @@ function ShowEditForm({
   show,
   onSubmit,
   onCancel,
+  onDelete,
   isSaving,
 }: {
   show: Show
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
   onCancel: () => void
+  onDelete: () => void
   isSaving: boolean
 }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
   return (
     <form onSubmit={onSubmit} className="min-w-0 space-y-4">
       <ShowFormFields show={show} />
-      <DialogFooter className="gap-2 sm:justify-end">
-        <Button type="button" onClick={onCancel} variant="outline" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
-          Cancel
-        </Button>
-        <Button type="submit" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
-          {isSaving ? "Updating..." : "Update Show"}
-        </Button>
+      <DialogFooter className="gap-2 sm:justify-between">
+        {confirmingDelete ? (
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button
+              type="button"
+              onClick={onDelete}
+              variant="destructive"
+              className="w-full font-mono text-xs sm:w-auto"
+              disabled={isSaving}
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              {isSaving ? "Deleting..." : "Yes, delete"}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              variant="ghost"
+              className="w-full font-mono text-xs sm:w-auto"
+              disabled={isSaving}
+            >
+              Keep show
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="button"
+            onClick={() => setConfirmingDelete(true)}
+            variant="ghost"
+            className="w-full font-mono text-xs text-destructive hover:text-destructive hover:bg-destructive/10 sm:w-auto"
+            disabled={isSaving}
+          >
+            <Trash2 className="w-4 h-4 mr-1" />
+            Delete
+          </Button>
+        )}
+        {!confirmingDelete && (
+          <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+            <Button type="button" onClick={onCancel} variant="outline" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button type="submit" className="w-full font-mono text-xs sm:w-auto" disabled={isSaving}>
+              {isSaving ? "Updating..." : "Update Show"}
+            </Button>
+          </div>
+        )}
       </DialogFooter>
     </form>
   )
@@ -152,15 +194,14 @@ export default function ShowTracker() {
   const [attendedFilter, setAttendedFilter] = useState<(typeof ATTENDANCE_FILTERS)[number]>("All")
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString())
   const [showAddForm, setShowAddForm] = useState(false)
-  const [showImportForm, setShowImportForm] = useState(false)
   const [editingShow, setEditingShow] = useState<Show | null>(null)
-  const [importText, setImportText] = useState("")
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const hasScrolledToNextRef = useRef(false)
   const hasSetInitialYearRef = useRef(false)
   const mainRef = useRef<HTMLElement>(null)
+  const mobileYearsRef = useRef<HTMLDivElement>(null)
 
   // Memoize today's date to avoid recalculating
   const today = useMemo(() => {
@@ -224,8 +265,11 @@ export default function ShowTracker() {
     return Array.from(yearSet).sort()
   }, [shows])
 
+  // When searching, look across all years instead of just the selected one
+  const isSearching = searchQuery.trim() !== ""
+
   const filteredShows = useMemo(() => {
-    const searchLower = searchQuery.toLowerCase()
+    const searchLower = searchQuery.trim().toLowerCase()
     return shows.filter((show) => {
       const matchesSearch =
         show.show.toLowerCase().includes(searchLower) ||
@@ -241,11 +285,20 @@ export default function ShowTracker() {
         (attendedFilter === "Attended" && isAttended) ||
         (attendedFilter === "Not Attended" && isNotAttended) ||
         (attendedFilter === "Upcoming" && showIsUpcoming)
-      const matchesYear = show.date.startsWith(selectedYear)
+      const matchesYear = searchLower !== "" || show.date.startsWith(selectedYear)
 
       return matchesSearch && matchesAttended && matchesYear
     })
   }, [shows, searchQuery, attendedFilter, selectedYear, today])
+
+  // Keep the selected year visible in the horizontally scrolling mobile year row
+  useEffect(() => {
+    const row = mobileYearsRef.current
+    const button = row?.querySelector<HTMLElement>(`[data-year="${selectedYear}"]`)
+    if (!row || !button) return
+    const left = button.offsetLeft - row.offsetLeft - (row.clientWidth - button.offsetWidth) / 2
+    row.scrollTo({ left: Math.max(0, left), behavior: "smooth" })
+  }, [selectedYear, years])
 
   // On first load, scroll to the next upcoming show
   useEffect(() => {
@@ -276,37 +329,6 @@ export default function ShowTracker() {
       attended,
     }
   }, [shows, selectedYear, today])
-
-  const handleImport = async () => {
-    if (!importText.trim()) {
-      alert("Please paste CSV data to import.")
-      return
-    }
-    try {
-      const imported = parseGoogleSheetsCSV(importText)
-      if (imported.length > 0) {
-        try {
-          // Import shows (PUT endpoint deletes all existing shows first, then inserts new ones)
-          await importShows(imported)
-          // Reload shows from API
-          const data = await fetchShows()
-          setShows(data)
-          setImportText("")
-          setShowImportForm(false)
-          alert(`Successfully imported ${imported.length} shows!`)
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : "Failed to save imported shows"
-          alert(`Failed to import shows: ${errorMessage}`)
-          console.error("Save error:", error)
-        }
-      } else {
-        alert("No valid shows found in the imported data. Please check the CSV format.")
-      }
-    } catch (error) {
-      alert("Error importing data. Please check the CSV format and try again.")
-      console.error("Import error:", error)
-    }
-  }
 
   const handleAddShow = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -360,11 +382,28 @@ export default function ShowTracker() {
     }
   }
 
+  const handleDeleteShow = async () => {
+    if (!editingShow?.id) return
+    try {
+      setIsSaving(true)
+      await deleteShow(editingShow.id)
+      const deletedId = editingShow.id
+      setShows((prev) => prev.filter((show) => show.id !== deletedId))
+      setEditingShow(null)
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to delete show"
+      alert(`Failed to delete show: ${errorMessage}`)
+      console.error("Delete error:", error)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   return (
     <div className="flex flex-col md:flex-row h-dvh bg-background overflow-hidden">
       {/* Mobile Header */}
-      <div className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between">
-              <div>
+      <div className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between gap-4">
+              <div className="shrink-0">
         <h1
           className="text-xl font-bold tracking-wider text-neon-cyan font-mono"
           style={{ textShadow: "0 0 20px oklch(0.72 0.21 195 / 0.5)" }}
@@ -373,12 +412,16 @@ export default function ShowTracker() {
         </h1>
                 <p className="text-xs text-muted-foreground font-mono uppercase tracking-wider mt-0.5">SHOW TRACKER</p>
               </div>
-        <div className="flex gap-2">
+        <div
+          ref={mobileYearsRef}
+          className="flex gap-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {years.map((year) => (
             <button
               key={year}
+              data-year={year}
               onClick={() => setSelectedYear(year)}
-              className={`px-3 py-1.5 rounded-md font-mono text-xs transition-all ${
+              className={`shrink-0 px-3 py-1.5 rounded-md font-mono text-xs transition-all ${
                 selectedYear === year
                   ? "bg-primary/20 text-primary border border-primary/50"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
@@ -474,15 +517,6 @@ export default function ShowTracker() {
               </div>
               <div className="flex gap-2">
                 <Button
-                  onClick={() => setShowImportForm(!showImportForm)}
-                  variant="outline"
-                  size="sm"
-                  className="font-mono text-xs"
-                >
-                  <Upload className="w-4 h-4 mr-1" />
-                  Import
-                </Button>
-                <Button
                   onClick={() => {
                     setShowAddForm(!showAddForm)
                     setEditingShow(null)
@@ -497,41 +531,6 @@ export default function ShowTracker() {
               </div>
             </div>
           </div>
-
-          {/* Import Form */}
-          {showImportForm && (
-            <Card className="p-4 md:p-6 bg-card/50 backdrop-blur-sm border-border/50">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold font-mono">Import from Google Sheets</h3>
-                  <Button
-                    onClick={() => {
-                      setShowImportForm(false)
-                      setImportText("")
-                    }}
-                    variant="ghost"
-                    size="sm"
-                    aria-label="Close import form"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-                <p className="text-sm text-muted-foreground font-mono">
-                        Export your Google Sheet as CSV, then paste it here. The format should be: SHØW, DATE, DOTW (optional), CITY,
-                  VENUE, TICKET, TICKET VENDOR, TICKET LOCATION, ATTENDED, NOTE
-                </p>
-                <textarea
-                  value={importText}
-                  onChange={(e) => setImportText(e.target.value)}
-                  placeholder="Paste CSV data here..."
-                  className="w-full min-h-[200px] px-3 py-2 rounded-md bg-input/50 border border-border/50 text-foreground focus:border-primary/50 focus:outline-none focus:shadow-[0_0_10px_rgba(0,255,255,0.2)] transition-all font-mono text-xs"
-                />
-                <Button onClick={handleImport} className="font-mono text-xs">
-                  Import Shows
-                </Button>
-              </div>
-            </Card>
-          )}
 
           {/* Add Show Form */}
           {showAddForm && (
@@ -568,9 +567,24 @@ export default function ShowTracker() {
                   placeholder="Search by show, city, venue…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-input/50 border-border/50 focus:border-primary/50 focus:shadow-[0_0_10px_rgba(0,255,255,0.2)] transition-all"
+                  className="pl-10 pr-10 bg-input/50 border-border/50 focus:border-primary/50 focus:shadow-[0_0_10px_rgba(0,255,255,0.2)] transition-all"
                 />
+                {isSearching && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-muted-foreground hover:text-foreground"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
               </div>
+              {isSearching && (
+                <p className="text-xs text-muted-foreground font-mono -mt-2">
+                  Searching all years · {filteredShows.length} {filteredShows.length === 1 ? "result" : "results"}
+                </p>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Attended Filter */}
@@ -691,6 +705,9 @@ export default function ShowTracker() {
                             <div className="text-xs text-muted-foreground uppercase tracking-wider font-mono">
                               {showDate.toLocaleDateString("en-US", { month: "short" })}
                             </div>
+                            {isSearching && (
+                              <div className="text-xs text-muted-foreground font-mono">{showDate.getFullYear()}</div>
+                            )}
                             <div className="text-xs text-muted-foreground font-mono hidden md:block">{getDayOfWeek(show.date)}</div>
                           </div>
 
@@ -789,6 +806,7 @@ export default function ShowTracker() {
                 show={editingShow}
                 onSubmit={handleEditShow}
                 onCancel={() => setEditingShow(null)}
+                onDelete={handleDeleteShow}
                 isSaving={isSaving}
               />
             </>
