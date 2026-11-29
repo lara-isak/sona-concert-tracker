@@ -1,6 +1,8 @@
 import { Input } from "@/components/ui/input"
 import type { Show } from "@/lib/shows"
 
+export const DEFAULT_TICKET_LOCATION = "Files"
+
 export const ATTENDANCE_STATUSES = ["NOT YET", "YES", "NO", "CANCELLED", "POSTPONED"] as const
 
 const fieldClass = "w-full min-w-0 font-mono text-base md:text-xs"
@@ -47,7 +49,7 @@ export function ShowFormFields({ show }: { show?: Show }) {
       </div>
       <div className={fieldWrapper}>
         <FieldLabel>Ticket Location</FieldLabel>
-        <Input name="ticketLocation" defaultValue={show?.ticketLocation} className={fieldClass} />
+        <Input name="ticketLocation" defaultValue={show ? show.ticketLocation : DEFAULT_TICKET_LOCATION} className={fieldClass} />
       </div>
       <div className={fieldWrapper}>
         <FieldLabel>Attendance Status</FieldLabel>

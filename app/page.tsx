@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Search, MapPin, Ticket, FileText, Plus, X, Edit, Trash2 } from "lucide-react"
+import { Search, MapPin, Ticket, FileText, Plus, X, Edit, Trash2, ArrowUp } from "lucide-react"
 import { ShowFormFields } from "@/components/show-form-fields"
 import { getDayOfWeek, type Show } from "@/lib/shows"
 import { fetchShows, createShow, updateShow, deleteShow } from "@/lib/shows-api"
@@ -198,6 +198,7 @@ export default function ShowTracker() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const [showBackToTop, setShowBackToTop] = useState(false)
   const hasScrolledToNextRef = useRef(false)
   const hasSetInitialYearRef = useRef(false)
   const mainRef = useRef<HTMLElement>(null)
@@ -290,6 +291,16 @@ export default function ShowTracker() {
       return matchesSearch && matchesAttended && matchesYear
     })
   }, [shows, searchQuery, attendedFilter, selectedYear, today])
+
+  // Show the back-to-top button once the user has scrolled down a bit
+  useEffect(() => {
+    const container = mainRef.current
+    if (!container) return
+    const onScroll = () => setShowBackToTop(container.scrollTop > 400)
+    onScroll()
+    container.addEventListener("scroll", onScroll, { passive: true })
+    return () => container.removeEventListener("scroll", onScroll)
+  }, [])
 
   // Keep the selected year visible in the horizontally scrolling mobile year row
   useEffect(() => {
@@ -785,6 +796,19 @@ export default function ShowTracker() {
           )}
         </div>
       </main>
+
+      {/* Back to top */}
+      <button
+        type="button"
+        onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+        tabIndex={showBackToTop ? 0 : -1}
+        className={`fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] md:right-8 md:bottom-8 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
+          showBackToTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
+        <ArrowUp className="w-5 h-5" />
+      </button>
 
       <Dialog
         open={!!editingShow}

@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       venue: parsed.venue,
       ticket: "YES",
       ticket_vendor: isEventim ? "Eventim" : "",
-      ticket_location: "In App",
+      ticket_location: "Files",
       attendance: attendance as "YES" | "NO" | "NOT YET" | "CANCELLED" | "POSTPONED",
       note: null,
     }
