@@ -1,7 +1,7 @@
 import { Input } from "@/components/ui/input"
 import type { Show } from "@/lib/shows"
 
-export const DEFAULT_TICKET_LOCATION = "Files"
+export const DEFAULT_TICKET_LOCATION = "In Files"
 
 export const ATTENDANCE_STATUSES = ["NOT YET", "YES", "NO", "CANCELLED", "POSTPONED"] as const
 

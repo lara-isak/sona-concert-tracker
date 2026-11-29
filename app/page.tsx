@@ -848,7 +848,7 @@ export default function ShowTracker() {
         onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
         aria-label="Back to top"
         tabIndex={showBackToTop ? 0 : -1}
-        className={`fixed right-4 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] md:right-8 md:bottom-8 z-40 flex h-12 w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
+        className={`fixed right-[5.25rem] bottom-[calc(max(1rem,env(safe-area-inset-bottom))+0.375rem)] md:right-8 md:bottom-8 z-40 flex h-11 w-11 md:h-12 md:w-12 items-center justify-center rounded-full border border-primary/50 bg-card/80 text-primary backdrop-blur-sm shadow-[0_0_15px_rgba(0,255,255,0.3)] transition-all duration-300 hover:bg-primary/20 ${
           showBackToTop ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
         }`}
       >
