@@ -317,11 +317,11 @@ export default function ShowTracker() {
   // Keep the selected year visible in the horizontally scrolling mobile year row
   useEffect(() => {
     const row = mobileYearsRef.current
-    const button = row?.querySelector<HTMLElement>(`[data-year="${selectedYear}"]`)
+    const button = row?.querySelector<HTMLElement>(`[data-year="${isSearching ? "all" : selectedYear}"]`)
     if (!row || !button) return
     const left = button.offsetLeft - row.offsetLeft - (row.clientWidth - button.offsetWidth) / 2
     row.scrollTo({ left: Math.max(0, left), behavior: "smooth" })
-  }, [selectedYear, years])
+  }, [selectedYear, years, isSearching])
 
   // On first load, scroll to the next upcoming show
   useEffect(() => {
@@ -419,6 +419,21 @@ export default function ShowTracker() {
     }
   }
 
+  // Picking a year ends a search (search looks across all years)
+  const selectYear = (year: string) => {
+    setSelectedYear(year)
+    setSearchQuery("")
+  }
+  const isYearActive = (year: string) => !isSearching && selectedYear === year
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" })
+    } finally {
+      window.location.href = "/login"
+    }
+  }
+
   const scrollToTop = (e?: React.MouseEvent) => {
     e?.stopPropagation()
     mainRef.current?.scrollTo({ top: 0, behavior: "smooth" })
@@ -464,13 +479,21 @@ export default function ShowTracker() {
           ref={mobileYearsRef}
           className="flex gap-2 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
+          {isSearching && (
+            <span
+              data-year="all"
+              className="shrink-0 px-3 py-1.5 rounded-md font-mono text-xs bg-primary/20 text-primary border border-primary/50"
+            >
+              ALL
+            </span>
+          )}
           {years.map((year) => (
             <button
               key={year}
               data-year={year}
-              onClick={() => setSelectedYear(year)}
+              onClick={() => selectYear(year)}
               className={`shrink-0 px-3 py-1.5 rounded-md font-mono text-xs transition-all ${
-                selectedYear === year
+                isYearActive(year)
                   ? "bg-primary/20 text-primary border border-primary/50"
                   : "text-muted-foreground hover:text-foreground border border-transparent"
               }`}
@@ -496,16 +519,27 @@ export default function ShowTracker() {
         <div className="flex-1 p-4">
           <div className="space-y-2">
             <p className="text-xs uppercase tracking-wider text-muted-foreground font-mono px-2 mb-3">Year</p>
+            {isSearching && (
+              <div
+                className="w-full px-4 py-3 rounded-md font-mono text-sm bg-primary/20 text-primary border border-primary/50 shadow-[0_0_15px_rgba(0,255,255,0.3)]"
+                style={{ textShadow: "0 0 10px oklch(0.72 0.21 195 / 0.5)" }}
+              >
+                ALL YEARS
+                <span className="block text-xs text-muted-foreground mt-0.5" style={{ textShadow: "none" }}>
+                  Searching · pick a year to clear
+                </span>
+              </div>
+            )}
             {years.map((year) => (
               <button
                 key={year}
-                onClick={() => setSelectedYear(year)}
+                onClick={() => selectYear(year)}
                 className={`w-full text-left px-4 py-3 rounded-md font-mono text-sm transition-all ${
-                  selectedYear === year
+                  isYearActive(year)
                     ? "bg-primary/20 text-primary border border-primary/50 shadow-[0_0_15px_rgba(0,255,255,0.3)]"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary/50 border border-transparent"
                 }`}
-                style={selectedYear === year ? { textShadow: "0 0 10px oklch(0.72 0.21 195 / 0.5)" } : {}}
+                style={isYearActive(year) ? { textShadow: "0 0 10px oklch(0.72 0.21 195 / 0.5)" } : {}}
               >
                 {year}
               </button>
@@ -528,6 +562,13 @@ export default function ShowTracker() {
               <span>UPCOMING</span>
               <span className="text-neon-magenta">{allTimeStats.upcoming}</span>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full text-left pt-3 text-muted-foreground hover:text-foreground uppercase tracking-wider"
+            >
+              Log out
+            </button>
           </div>
         </div>
       </aside>

@@ -37,13 +37,14 @@ This guide will help you set up Supabase (a free PostgreSQL database) to enable 
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_project_url_here
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_publishable_key_here
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
+APP_PASSWORD=choose-a-long-password
 ```
 
 **Important:** 
 - Replace `your_project_url_here` with your Project URL (or construct it from Project ID)
-- Replace `your_publishable_key_here` with your **Publishable key** (or anon/public key) from Step 2
-- Make sure you're using the **Publishable key**, NOT the service_role key
+- Replace `your_service_role_key_here` with the **service_role** (secret) key from **Settings → API**. It is only used on the server and must never be exposed in client code or committed.
+- `APP_PASSWORD` is the password you'll use to log in to the app
 
 ## Step 4: Install Dependencies
 
@@ -125,15 +126,32 @@ For the full environment variable list, see [README.md — Deployment](./README.
 - Make sure you're using the same Supabase project on all devices
 - Check that environment variables are set correctly on all deployments
 
-## Security Note
+## Security: lock down the database
 
-The **Publishable key** (also called anon/public key) is safe to use in client-side code. Supabase uses Row Level Security (RLS) to protect your data. The current setup allows all operations, but you can add authentication later if needed.
+The app only talks to Supabase from the server, using the service role key (which bypasses RLS). Lock the table so the public anon key can't read or write anything. Run this in the **SQL Editor** *after* the app is deployed with `SUPABASE_SERVICE_ROLE_KEY` set:
 
-**Never expose the service_role key** - that's a secret key that should only be used on the server side.
+```sql
+-- Enable RLS and remove every existing policy on the shows table
+ALTER TABLE public.shows ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE p record;
+BEGIN
+  FOR p IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'shows' LOOP
+    EXECUTE format('DROP POLICY %I ON public.shows', p.policyname);
+  END LOOP;
+END $$;
+
+-- Belt and braces: the public roles get no table privileges at all
+REVOKE ALL ON public.shows FROM anon, authenticated;
+```
+
+With RLS on and no policies, only the service role can access the table.
+
+**Never expose the service_role key** - it's a secret that must only be used on the server side.
 
 ## Next Steps (Optional)
 
-- Add user authentication for multi-user support
 - Add data validation and constraints
 - Set up backups
 - See [README.md](./README.md) for Eventim email forwarding setup

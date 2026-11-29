@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { Resend } from "resend"
-import { supabase } from "@/lib/supabase"
+import { getSupabaseServer } from "@/lib/supabase-server"
 import type { Database } from "@/lib/database.types"
 import { parseShowFromEmail } from "@/lib/parse-show-from-email"
 
@@ -14,7 +14,7 @@ const resendWebhookSecret = process.env.RESEND_WEBHOOK_SECRET
  * Resend POSTs here. We fetch the email body, parse show details, and create a show.
  *
  * Setup: Resend Dashboard → Receiving → add domain + webhook URL → this endpoint.
- * Env: RESEND_API_KEY (required), RESEND_WEBHOOK_SECRET (recommended).
+ * Env: RESEND_API_KEY (required), RESEND_WEBHOOK_SECRET (required in production).
  */
 export async function POST(request: NextRequest) {
   try {
@@ -40,6 +40,10 @@ export async function POST(request: NextRequest) {
       } catch {
         return NextResponse.json({ error: "Invalid webhook signature" }, { status: 400 })
       }
+    } else if (process.env.NODE_ENV === "production") {
+      // Without a signing secret anyone could post fake emails and create shows
+      console.error("RESEND_WEBHOOK_SECRET is not set; rejecting inbound webhook")
+      return NextResponse.json({ error: "Webhook verification is not configured" }, { status: 503 })
     } else {
       event = JSON.parse(rawBody) as typeof event
     }
@@ -101,6 +105,7 @@ export async function POST(request: NextRequest) {
       note: null,
     }
 
+    const supabase = getSupabaseServer()
     const { data: row, error: insertError } = await supabase
       .from("shows")
       .insert(insertData as any)

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { supabase } from "@/lib/supabase"
+import { getSupabaseServer } from "@/lib/supabase-server"
 import type { Show } from "@/lib/shows"
 import type { Database } from "@/lib/database.types"
 
@@ -51,6 +51,7 @@ function validateDate(date: string, showName?: string): { valid: boolean; error?
 // GET - Fetch all shows
 export async function GET() {
   try {
+    const supabase = getSupabaseServer()
     const { data, error } = await supabase
       .from("shows")
       .select("*")
@@ -74,6 +75,7 @@ export async function GET() {
 // POST - Create a new show
 export async function POST(request: NextRequest) {
   try {
+    const supabase = getSupabaseServer()
     const body = await request.json()
     const showData: Show = body
 
@@ -145,6 +147,7 @@ export async function POST(request: NextRequest) {
 // PATCH - Update a single show
 export async function PATCH(request: NextRequest) {
   try {
+    const supabase = getSupabaseServer()
     const body = await request.json()
     const { id, ...showData }: Show & { id: string } = body
 
@@ -213,6 +216,7 @@ export async function PATCH(request: NextRequest) {
 // DELETE - Delete a single show by id (?id=...)
 export async function DELETE(request: NextRequest) {
   try {
+    const supabase = getSupabaseServer()
     const id = request.nextUrl.searchParams.get("id")
     if (!id) {
       return NextResponse.json({ error: "Show ID is required" }, { status: 400 })

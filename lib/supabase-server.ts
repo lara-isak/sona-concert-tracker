@@ -4,6 +4,8 @@ import type { Database } from "./database.types"
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
+let client: ReturnType<typeof createClient<Database>> | undefined
+
 /**
  * Server-side Supabase client with service role key
  * 
@@ -20,20 +22,19 @@ export function getSupabaseServer() {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL is required")
   }
 
-  // If service role key is not provided, fall back to anon key
-  // This allows the code to work in development, but uploads might fail with RLS
-  const key = supabaseServiceKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!key) {
-    throw new Error(
-      "Either SUPABASE_SERVICE_ROLE_KEY or NEXT_PUBLIC_SUPABASE_ANON_KEY is required"
-    )
+  // No fallback to the public anon key: the database is locked down with RLS,
+  // so only the service role key can read or write shows.
+  if (!supabaseServiceKey) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required")
   }
 
-  return createClient<Database>(supabaseUrl, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
+  if (!client) {
+    client = createClient<Database>(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    })
+  }
+  return client
 }

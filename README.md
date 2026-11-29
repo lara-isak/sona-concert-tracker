@@ -46,7 +46,8 @@ A cyberpunk-themed show tracking dashboard built with Next.js and shadcn/ui.
 4. **Configure environment variables** — create `.env.local`:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_publishable_key_here
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here  # server-only, never expose
+   APP_PASSWORD=choose-a-long-password                   # used to log in to the app
 
    # Optional — for Eventim email forwarding (local testing)
    RESEND_API_KEY=re_your_key_here
@@ -111,12 +112,24 @@ The app parses artist, date, city, and venue from the email and creates a show w
    | Variable | Required | Purpose |
    |----------|----------|---------|
    | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase publishable key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Server-side database access (bypasses RLS; keep secret) |
+   | `APP_PASSWORD` | Yes | Password for logging in to the app; changing it logs out all devices |
    | `CRON_SECRET` | Yes | Secures daily cron (`/api/cron/keepalive`) |
    | `RESEND_API_KEY` | For email | Fetches inbound email content (Full access key) |
-   | `RESEND_WEBHOOK_SECRET` | For email | Verifies Resend webhook signatures |
+   | `RESEND_WEBHOOK_SECRET` | For email | Verifies Resend webhook signatures (required in production) |
 
 3. Deploy — the cron runs daily at noon UTC (keep-alive + auto-attendance)
+4. Lock down the database — run the RLS SQL in [DATABASE_SETUP.md](./DATABASE_SETUP.md#security-lock-down-the-database)
+
+## Security
+
+- The whole app sits behind a single password (`APP_PASSWORD`), checked in `proxy.ts`. Logging in sets an httpOnly cookie valid for a year.
+- Only the server talks to Supabase, using the service role key. Row Level Security is enabled with no policies, so the public anon key can't read or write anything.
+- The Resend webhook and the cron job are reachable without logging in, but are verified by their own secrets.
+
+## Install on iPhone
+
+Open the site in Safari or Brave → Share → **Add to Home Screen**. It then opens full-screen with its own icon.
 
 ## Build
 

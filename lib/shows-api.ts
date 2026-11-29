@@ -2,6 +2,15 @@ import type { Show } from "./shows"
 
 const API_BASE = "/api/shows"
 
+// fetch wrapper: if the session has expired, go to the login page
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(input, init)
+  if (response.status === 401 && typeof window !== "undefined") {
+    window.location.href = "/login"
+  }
+  return response
+}
+
 // Helper function to extract error message from response
 async function getErrorMessage(response: Response, defaultMessage: string): Promise<string> {
   try {
@@ -14,7 +23,7 @@ async function getErrorMessage(response: Response, defaultMessage: string): Prom
 
 export async function fetchShows(): Promise<Show[]> {
   try {
-    const response = await fetch(API_BASE)
+    const response = await apiFetch(API_BASE)
     if (!response.ok) {
       throw new Error("Failed to fetch shows")
     }
@@ -28,7 +37,7 @@ export async function fetchShows(): Promise<Show[]> {
 
 export async function createShow(show: Show): Promise<Show> {
   try {
-    const response = await fetch(API_BASE, {
+    const response = await apiFetch(API_BASE, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -63,7 +72,7 @@ export async function createShow(show: Show): Promise<Show> {
 
 export async function updateShow(show: Show & { id: string }): Promise<Show> {
   try {
-    const response = await fetch(API_BASE, {
+    const response = await apiFetch(API_BASE, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -85,7 +94,7 @@ export async function updateShow(show: Show & { id: string }): Promise<Show> {
 
 export async function deleteShow(id: string): Promise<void> {
   try {
-    const response = await fetch(`${API_BASE}?id=${encodeURIComponent(id)}`, { method: "DELETE" })
+    const response = await apiFetch(`${API_BASE}?id=${encodeURIComponent(id)}`, { method: "DELETE" })
 
     if (!response.ok) {
       throw new Error(await getErrorMessage(response, "Failed to delete show"))
