@@ -160,6 +160,7 @@ export default function ShowTracker() {
   const [isSaving, setIsSaving] = useState(false)
   const hasScrolledToNextRef = useRef(false)
   const hasSetInitialYearRef = useRef(false)
+  const mainRef = useRef<HTMLElement>(null)
 
   // Memoize today's date to avoid recalculating
   const today = useMemo(() => {
@@ -252,11 +253,15 @@ export default function ShowTracker() {
     if (!filteredShows.some((show) => show.id === nextShowId)) return
 
     const el = document.getElementById(`show-${nextShowId}`)
-    if (!el) return
+    const container = mainRef.current
+    if (!el || !container) return
 
     hasScrolledToNextRef.current = true
+    // Scroll only the main container (not the document) so the mobile header stays visible
     requestAnimationFrame(() => {
-      el.scrollIntoView({ behavior: "smooth", block: "start" })
+      const offset =
+        el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16
+      container.scrollTo({ top: Math.max(0, offset), behavior: "smooth" })
     })
   }, [isLoading, nextShowId, filteredShows])
 
@@ -356,9 +361,9 @@ export default function ShowTracker() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-background overflow-hidden">
+    <div className="flex flex-col md:flex-row h-dvh bg-background overflow-hidden">
       {/* Mobile Header */}
-      <div className="md:hidden border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between">
+      <div className="md:hidden shrink-0 border-b border-border/50 bg-card/30 backdrop-blur-sm p-4 flex items-center justify-between">
               <div>
         <h1
           className="text-xl font-bold tracking-wider text-neon-cyan font-mono"
@@ -432,7 +437,7 @@ export default function ShowTracker() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto">
+      <main ref={mainRef} className="flex-1 min-h-0 overflow-auto">
         <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-6 md:space-y-8">
           {/* Header */}
           <div className="space-y-4">
